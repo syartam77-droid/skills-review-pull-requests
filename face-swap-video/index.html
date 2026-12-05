@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Preparar edición de vídeo</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#10131a;color:#f3f5f8}
+body{max-width:760px;margin:0 auto;padding:24px}
+h1{font-size:1.7rem;margin-bottom:6px}.muted{color:#aab3c2}
+.card{background:#1b2230;border:1px solid #303b4e;border-radius:14px;padding:18px;margin:16px 0}
+label{display:block;font-weight:650;margin:12px 0 6px}
+input[type=file]{width:100%;padding:12px;background:#111722;border-radius:8px;color:#e8edf5}
+button{border:0;border-radius:9px;padding:13px 18px;font-weight:700;background:#d7e5ff;color:#111827;margin-top:16px}
+small{color:#aab3c2}.mapping{line-height:1.65}
+</style>
+</head>
+<body>
+<h1>Preparación de edición facial</h1>
+<p class="muted">Proyecto de vídeo vertical · manifiesto local de edición</p>
+<div class="card">
+<h2>Medios de entrada</h2>
+<label for="video">Vídeo original (objetivo: 29 segundos)</label>
+<input id="video" type="file" accept="video/*">
+<label for="refA">Referencia A — camiseta roja y gorra amarilla</label>
+<input id="refA" type="file" accept="image/*">
+<label for="refB">Referencia B — camiseta negra</label>
+<input id="refB" type="file" accept="image/*">
+<p class="muted" id="status">Selecciona los tres archivos para generar el manifiesto.</p>
+</div>
+<div class="card mapping">
+<h2>Asignaciones confirmadas</h2>
+<p><strong>Referencia A:</strong> rostro de camiseta roja y gorra amarilla → personaje vestido de blanco en el vídeo.</p>
+<p><strong>Referencia B:</strong> rostro de camiseta negra → personaje vestido de verde en el vídeo.</p>
+</div>
+<div class="card">
+<h2>Conservación y exportación</h2>
+<ul>
+<li>Conservar audio original, sin sustituirlo.</li>
+<li>Conservar ropa, cuerpo, movimientos, fondo y encuadre.</li>
+<li>Formato vertical 9:16 · 720 × 1280 · MP4.</li>
+<li>Duración objetivo: 29 segundos (verificar contra la fuente).</li>
+</ul>
+<small>Esta página prepara un archivo de configuración; no ejecuta el reemplazo facial ni envía archivos a ningún servicio.</small>
+<br><button id="download">Descargar configuración JSON</button>
+</div>
+<script>
+const ids=['video','refA','refB'];
+const status=document.getElementById('status');
+function selected(){return ids.every(id=>document.getElementById(id).files.length>0)}
+ids.forEach(id=>document.getElementById(id).addEventListener('change',()=>{
+ status.textContent=selected()?'Archivos seleccionados. Puedes descargar la configuración.':'Faltan archivos por seleccionar.';
+}));
+document.getElementById('download').addEventListener('click',()=>{
+ if(!selected()){status.textContent='Selecciona el vídeo y las dos imágenes antes de continuar.';return}
+ const cfg={
+  project:'face-swap-video',
+  inputs:{
+   source_video:document.getElementById('video').files[0].name,
+   reference_A:document.getElementById('refA').files[0].name,
+   reference_B:document.getElementById('refB').files[0].name
+  },
+  assignments:[
+   {reference:'reference_A',description:'persona con camiseta roja y gorra amarilla',target:'personaje vestido de blanco'},
+   {reference:'reference_B',description:'persona con camiseta negra',target:'personaje vestido de verde'}
+  ],
+  preserve:{original_audio:true,clothing:true,bodies:true,movements:true,background:true,framing:true},
+  output:{container:'mp4',video_codec:'H.264',audio_codec:'AAC',aspect_ratio:'9:16',width:720,height:1280,target_duration_seconds:29},
+  consent_and_review:{authorized_use_confirmed_by_user:true,manual_quality_review_required:true},
+  note:'Manifiesto de preparación. Requiere un motor de reemplazo facial compatible; este archivo no ejecuta el render.'
+ };
+ const blob=new Blob([JSON.stringify(cfg,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download='edit-config.json';a.click();URL.revokeObjectURL(url);
+ status.textContent='Configuración JSON descargada en tu dispositivo.';
+});
+</script>
+</body>
+</html>
